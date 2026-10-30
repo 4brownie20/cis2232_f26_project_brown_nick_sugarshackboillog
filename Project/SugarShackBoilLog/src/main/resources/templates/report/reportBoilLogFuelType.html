@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/head :: head">
+    <title id="pageTitle">Report</title>
+</head>
+<body>
+<style scoped="scoped">input:not(.hidden) {
+    display: inline-block;
+    float: right
+}
+
+.cd {
+    color: #F00 !important;
+    font-weight: bold;
+    margin-bottom: -48px
+}
+
+label {
+    margin-right: 8px
+}</style>
+<nav th:replace="fragments/navHeader :: navbar"></nav>
+
+
+<div class="container has-text-centered">
+    <h2 class="title is-2" th:text="#{label.report.boil.log.fuel.type}">_</h2>
+
+    <form th:action="@{/report/boillog/fueltype/submit}" method="post" class="wbb"
+          style="display:inline-block;text-align:left!important">
+        <label>Fuel Type (wood, propane, oil, electric): </label>
+        <input type="text" th:field="${reportInput.fuelType}"></input>
+        <br></br>
+        <button style="display:block;margin-top:24px!important" class="centered">Submit</button>
+    </form>
+
+    <p th:if="${not #strings.isEmpty(message)}" th:text="#{error.message.no.data.found.fuel.type}">not found</p>
+    <!--https://stackoverflow.com/a/33106495-->
+    <table class="wbb centered" th:if="${not #lists.isEmpty(reportInput.boilLogs)}">
+        <thead>
+        <tr>
+            <th>Boil Date</th>
+            <th>Fuel Type</th>
+            <th>Sap Volume (L)</th>
+            <th>Syrup Produced (L)</th>
+            <th>Fuel Quantity</th>
+            <th>Boil Efficiency (%)</th>
+            <th>Cost Per Litre</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${reportInput.boilLogs}">
+            <td th:text="${item.boilDate}"></td>
+            <td th:text="${item.fuelType}"></td>
+            <td th:text="${item.sapVolume}"></td>
+            <td th:text="${item.syrupProduced}"></td>
+            <td th:text="${item.fuelQuantity}"></td>
+            <td th:text="${item.boilEfficiency}"></td>
+            <td th:text="'$' + ${#numbers.formatDecimal(item.costPerLitre, 1, 2)}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+
+<br></br>
+
+<footer th:replace="fragments/footer :: footer"></footer>
+</body>
+</html>

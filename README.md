@@ -68,4 +68,11 @@ fuelCost = 75.00, costPerLitre = 4.29<br/>
 
 ---
 ## Report Details ##
-To be determined with the BA in Sprint 2.<br/>
+### Boil log fuel type report ###
+
+Enter a fuel type (wood, propane, oil or electric) and the report will return any boils where the fuel type is 'like' the value entered,
+sorted by boil date.  On the report results page, show the boil date, fuel type, sap volume, syrup produced, fuel quantity,
+boil efficiency and cost per litre.  The data for the report is obtained using jdbc and the report results are also written to a
+file (c:\\CIS2232\\boilLogFuelTypeReport_yyyyMMddhhmmss.txt).<br/>
+<br/>
+Note:  Report proposed by the developer (Nick Brown) - pending confirmation from the BA.<br/>

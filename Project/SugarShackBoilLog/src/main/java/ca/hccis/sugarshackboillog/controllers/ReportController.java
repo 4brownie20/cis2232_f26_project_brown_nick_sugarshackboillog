@@ -1,7 +1,10 @@
 package ca.hccis.sugarshackboillog.controllers;
 
+import ca.hccis.sugarshackboillog.bo.BoilLogBO;
 import ca.hccis.sugarshackboillog.bo.SkillsAssessmentSquashTechnicalBO;
 import ca.hccis.sugarshackboillog.dao.SkillsAssessmentSquashTechnicalDAO;
+import ca.hccis.sugarshackboillog.entity.BoilLog;
+import ca.hccis.sugarshackboillog.entity.ReportBoilLog;
 import ca.hccis.sugarshackboillog.entity.ReportSquash;
 import ca.hccis.sugarshackboillog.jpa.entity.SkillsAssessmentSquashTechnical;
 import org.slf4j.Logger;
@@ -41,6 +44,53 @@ public class ReportController {
         //BJM 20200602 Issue#1 Set the current date in the session
         logger.info("Running the reports controller base method");
         return "report/list";
+    }
+
+    /**
+     * Method to send user to the boil log fuel type report.
+     *
+     * @param model
+     * @return view for the report
+     * @author Nick Brown
+     * @since 2026-10-30
+     */
+    @RequestMapping("/boillog/fueltype")
+    public String reportBoilLogFuelType(Model model) {
+        logger.info("Running the reports controller boil log fuel type method");
+        model.addAttribute("reportInput", new ReportBoilLog());
+        return "report/reportBoilLogFuelType";
+    }
+
+    /**
+     * Process the report - boil log fuel type
+     *
+     * @param model
+     * @param reportBoilLog Object containing inputs for the report
+     * @return view to show report
+     * @author Nick Brown
+     * @since 2026-10-30
+     */
+    @RequestMapping("/boillog/fueltype/submit")
+    public String reportBoilLogFuelTypeSubmit(Model model, @ModelAttribute("reportInput") ReportBoilLog reportBoilLog) {
+
+        System.out.println("Fuel type from input form:" + reportBoilLog.getFuelType());
+
+        //Use jdbc (through the BO) to get the boils for the fuel type entered.
+        //The BO also writes the report to a file.
+        BoilLogBO boilLogBO = new BoilLogBO();
+        ArrayList<BoilLog> theList = boilLogBO.processSelectAllByFuelType(reportBoilLog.getFuelType());
+        reportBoilLog.setBoilLogs(theList);
+
+        //Add a message in case the report does not contain any data
+        if (theList != null && theList.isEmpty()) {
+            model.addAttribute("message", "No boils found for that fuel type");
+            System.out.println("NB - no data found");
+        }
+
+        //Put object in model so it can be used on the view (html)
+        model.addAttribute("reportInput", reportBoilLog);
+
+        return "report/reportBoilLogFuelType"; //Send user to another view.
     }
 
     /**

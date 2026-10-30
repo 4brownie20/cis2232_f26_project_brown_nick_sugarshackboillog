@@ -29,6 +29,8 @@
                 <div class="navbar-item has-dropdown is-hoverable">
                     <a th:href="@{/report}" href="/about" class="accent navbar-link">Reports</a>
                     <div class="accent-background navbar-dropdown">
+                        <a th:href="@{/report/boillog/fueltype}" class="accent navbar-item"
+                           th:text="#{label.report.boil.log.fuel.type}">Fuel type report-placeholder</a>
                         <a th:href="@{/report/squash/name}" class="accent navbar-item"
                            th:text="#{label.report.athlete.assessor.report}">Name report-placeholder</a>
                         <a th:href="@{/report/squash/score}" class="accent navbar-item"
