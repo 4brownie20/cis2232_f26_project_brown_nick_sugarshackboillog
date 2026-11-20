@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="fragments/head :: head">
+        <title id="pageTitle" th:text="#{label.add.edit}">Label Add/Edit</title>
+    </head>
+    <body>
+        <nav th:replace="fragments/navHeader :: navbar"></nav>
+        <div class="container has-text-centered">
+            <h2 class="title is-2" th:if="${boilLog.boilId != null}" th:text="#{label.edit.boil.log}">label Edit</h2>
+            <h2 class="title is-2" th:if="${boilLog.boilId == null}" th:text="#{label.add.boil.log}">label Add</h2>
+
+            <form th:action="@{/boillog/submit}" method="post" class="wbb" style="display:inline-block;text-align:left!important">
+
+                <!-- Hidden ID field -->
+                <input type="hidden" th:field="${boilLog.boilId}" />
+
+                <p>
+                    <label>Boil Date:</label>
+                    <input type="date" th:field="${boilLog.boilDate}" placeholder="YYYY-MM-DD" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.boilDate}')}" th:errors="${boilLog.boilDate}"></p>
+
+                <p>
+                    <label>Tap Count:</label>
+                    <input type="number" th:field="${boilLog.tapCount}" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.tapCount}')}" th:errors="${boilLog.tapCount}"></p>
+
+                <p>
+                    <label>Sap Volume (L):</label>
+                    <input type="number" step="any" th:field="${boilLog.sapVolume}" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.sapVolume}')}" th:errors="${boilLog.sapVolume}"></p>
+
+                <p>
+                    <label>Sap Brix:</label>
+                    <input type="number" step="any" th:field="${boilLog.sapBrix}" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.sapBrix}')}" th:errors="${boilLog.sapBrix}"></p>
+
+                <p>
+                    <label>Boil Start Time:</label>
+                    <input type="time" th:field="${boilLog.boilStartTime}" placeholder="hh:mm" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.boilStartTime}')}" th:errors="${boilLog.boilStartTime}"></p>
+
+                <p>
+                    <label>Boil End Time:</label>
+                    <input type="time" th:field="${boilLog.boilEndTime}" placeholder="hh:mm" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.boilEndTime}')}" th:errors="${boilLog.boilEndTime}"></p>
+
+                <p>
+                    <label>Fuel Type:</label>
+                    <select th:field="${boilLog.fuelType}">
+                        <option value="">-- Select --</option>
+                        <option value="wood">wood</option>
+                        <option value="propane">propane</option>
+                        <option value="oil">oil</option>
+                        <option value="electric">electric</option>
+                    </select>
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.fuelType}')}" th:errors="${boilLog.fuelType}"></p>
+
+                <p>
+                    <label>Fuel Quantity (cords, litres or kWh):</label>
+                    <input type="number" step="any" th:field="${boilLog.fuelQuantity}" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.fuelQuantity}')}" th:errors="${boilLog.fuelQuantity}"></p>
+
+                <p>
+                    <label>Syrup Produced (L):</label>
+                    <input type="number" step="any" th:field="${boilLog.syrupProduced}" />
+                </p>
+                <p class="cd" th:if="${#fields.hasErrors('${boilLog.syrupProduced}')}" th:errors="${boilLog.syrupProduced}"></p>
+
+                <p>
+                    <label>Boil Efficiency (%):</label>
+                    <input type="number" step="any" th:field="${boilLog.boilEfficiency}" readonly="readonly" />
+                </p>
+
+                <p>
+                    <label>Cost Per Litre:</label>
+                    <input type="number" step="any" th:field="${boilLog.costPerLitre}" readonly="readonly" />
+                </p>
+
+                <!-- Submit button -->
+                <button style="display:block;margin-top:24px!important" class="centered" th:text="#{label.submit}">Submit</button>
+            </form>
+
+        </div>
+        <footer th:replace="fragments/footer :: footer"></footer>
+    </body>
+</html>
