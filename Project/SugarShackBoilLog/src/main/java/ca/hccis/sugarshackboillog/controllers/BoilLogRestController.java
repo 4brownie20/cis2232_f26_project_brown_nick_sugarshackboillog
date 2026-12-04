@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,19 +27,21 @@ import java.util.Optional;
 /**
  * REST controller providing JSON access to the boil log data.  Uses Spring Data
  * JPA (BoilLogRepository) and the same Spring validation and calculation used by
- * the MVC controller (BoilLogController).
+ * the MVC controller (BoilLogController).  The path follows the class sample
+ * (SkillsAssessmentSquashTechnicalService): /api/{Topic}Service/v1/{things}
  *
  * Services:
- *   GET    /api/boillogs        - get all
- *   GET    /api/boillogs/{id}   - get one
- *   POST   /api/boillogs        - add (no boilId) or update (existing boilId)
- *   DELETE /api/boillogs/{id}   - delete
+ *   GET    /api/BoilLogService/v1/boillogs        - get all
+ *   GET    /api/BoilLogService/v1/boillogs/{id}   - get one
+ *   POST   /api/BoilLogService/v1/boillogs        - add
+ *   PUT    /api/BoilLogService/v1/boillogs/{id}   - update
+ *   DELETE /api/BoilLogService/v1/boillogs/{id}   - delete
  *
  * @author Nick Brown
  * @since 2026-12-04
  */
 @RestController
-@RequestMapping("/api/boillogs")
+@RequestMapping("/api/BoilLogService/v1/boillogs")
 public class BoilLogRestController {
 
     private final BoilLogRepository _blr;
@@ -99,42 +102,74 @@ public class BoilLogRestController {
     }
 
     /**
-     * Add or update a boil.  A boil without a boilId is added.  A boil with a
-     * boilId is an update of that boil.  The boil is validated (Spring
-     * validation) and the calculations are done before it is saved.
+     * Add a boil.  The boil is validated (Spring validation) and the
+     * calculations are done before it is saved.  Any boilId sent is ignored so
+     * that a new boil is always added.
      *
      * @param boilLog       the boil sent as json
      * @param bindingResult result of the validation
-     * @return 201 and the saved boil if added, 200 and the saved boil if
-     * updated, 404 if updating a boil that does not exist, or 400 and the list
-     * of validation messages if the values are not valid.  A json body that can
-     * not be read at all is also answered by Spring with a 400.
+     * @return 201 and the saved boil, or 400 and the list of validation
+     * messages if the values are not valid.  A json body that can not be read
+     * at all is also answered by Spring with a 400.
      * @author Nick Brown
      * @since 2026-12-04
      */
     @PostMapping("")
-    public ResponseEntity<?> save(@Valid @RequestBody BoilLog boilLog, BindingResult bindingResult) {
+    public ResponseEntity<?> create(@Valid @RequestBody BoilLog boilLog, BindingResult bindingResult) {
 
         if (bindingResult.hasErrors()) {
-            List<String> messages = new ArrayList<>();
-            for (FieldError error : bindingResult.getFieldErrors()) {
-                messages.add(error.getField() + ": " + error.getDefaultMessage());
-            }
-            logger.info("REST - boil log not saved, invalid values: " + messages);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(messages);
+            return badRequest(bindingResult);
         }
 
-        boolean isUpdate = boilLog.getBoilId() != null;
-        if (isUpdate && !_blr.existsById(boilLog.getBoilId())) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
+        boilLog.setBoilId(null);
         BoilLogBO.calculate(boilLog);
         BoilLog saved = _blr.save(boilLog);
-
-        if (isUpdate) {
-            return ResponseEntity.ok(saved);
-        }
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
+    /**
+     * Update a boil.  The boil is validated (Spring validation) and the
+     * calculations are done before it is saved.
+     *
+     * @param id            boil id from the path
+     * @param boilLog       the boil sent as json
+     * @param bindingResult result of the validation
+     * @return 200 and the saved boil, 404 if there is no boil with that id, or
+     * 400 and the list of validation messages if the values are not valid
+     * @author Nick Brown
+     * @since 2026-12-04
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<?> update(@PathVariable int id, @Valid @RequestBody BoilLog boilLog,
+                                    BindingResult bindingResult) {
+
+        if (bindingResult.hasErrors()) {
+            return badRequest(bindingResult);
+        }
+
+        if (!_blr.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        boilLog.setBoilId(id);
+        BoilLogBO.calculate(boilLog);
+        return ResponseEntity.ok(_blr.save(boilLog));
+    }
+
+    /**
+     * Build the 400 response with a message for each invalid value.
+     *
+     * @param bindingResult result of the validation
+     * @return 400 and the list of validation messages
+     * @author Nick Brown
+     * @since 2026-12-04
+     */
+    private ResponseEntity<List<String>> badRequest(BindingResult bindingResult) {
+        List<String> messages = new ArrayList<>();
+        for (FieldError error : bindingResult.getFieldErrors()) {
+            messages.add(error.getField() + ": " + error.getDefaultMessage());
+        }
+        logger.info("REST - boil log not saved, invalid values: " + messages);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(messages);
     }
 }
