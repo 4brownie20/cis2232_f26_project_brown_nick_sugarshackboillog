@@ -1,0 +1,39 @@
+# Boil log GraphQL schema.  "extend" is used for Query and Mutation because the
+# sample schema (skillsAssessment.graphqls) already defines them.  If the sample
+# schema is removed later, change "extend type" to "type" in this file.
+
+type BoilLog {
+  boilId: Int
+  boilDate: String
+  tapCount: Int
+  sapVolume: Float
+  sapBrix: Float
+  boilStartTime: String
+  boilEndTime: String
+  fuelType: String
+  fuelQuantity: Float
+  syrupProduced: Float
+  boilEfficiency: Float
+  costPerLitre: Float
+}
+
+input BoilLogInput {
+  boilDate: String!
+  tapCount: Int!
+  sapVolume: Float!
+  sapBrix: Float!
+  boilStartTime: String!
+  boilEndTime: String!
+  fuelType: String!
+  fuelQuantity: Float!
+  syrupProduced: Float!
+}
+
+extend type Query {
+  boilLogs: [BoilLog!]!
+  boilLogById(id: Int!): BoilLog
+}
+
+extend type Mutation {
+  createBoilLog(input: BoilLogInput!): BoilLog!
+}
