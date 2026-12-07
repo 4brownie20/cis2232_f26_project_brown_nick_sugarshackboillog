@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/head :: head">
+    <title id="pageTitle">Sap Run Forecast</title>
+</head>
+<body>
+<nav th:replace="fragments/navHeader :: navbar"></nav>
+<div class="container has-text-centered">
+    <h2 class="title is-2">Sap Run Forecast - Charlottetown, PEI</h2>
+
+    <p class="error" th:if="${forecast == null}">The weather service could not be reached.</p>
+
+    <div th:if="${forecast != null}">
+        <h3 class="title is-4">Location</h3>
+        <table class="tableStyles">
+            <tr><th>Latitude</th><td th:text="${forecast.latitude}"></td></tr>
+            <tr><th>Longitude</th><td th:text="${forecast.longitude}"></td></tr>
+            <tr><th>Elevation</th><td th:text="${forecast.elevation}"></td></tr>
+            <tr><th>Timezone</th><td th:text="${forecast.timezone + ' (' + forecast.timezone_abbreviation + ')'}"></td></tr>
+            <tr><th>UTC offset (seconds)</th><td th:text="${forecast.utc_offset_seconds}"></td></tr>
+            <tr><th>Generation time (ms)</th><td th:text="${forecast.generationtime_ms}"></td></tr>
+        </table>
+
+        <h3 class="title is-4">Right now</h3>
+        <table class="tableStyles">
+            <tr><th>Time</th><td th:text="${forecast.current.time}"></td></tr>
+            <tr><th>Interval</th><td th:text="${forecast.current.interval + ' ' + forecast.current_units.interval}"></td></tr>
+            <tr><th>Temperature</th><td th:text="${forecast.current.temperature_2m + ' ' + forecast.current_units.temperature_2m}"></td></tr>
+            <tr><th>Wind speed</th><td th:text="${forecast.current.wind_speed_10m + ' ' + forecast.current_units.wind_speed_10m}"></td></tr>
+        </table>
+
+        <h3 class="title is-4">Daily forecast</h3>
+        <table class="tableStyles">
+            <tr>
+                <th>Date</th>
+                <th th:text="'High (' + ${forecast.daily_units.temperature_2m_max} + ')'">High</th>
+                <th th:text="'Low (' + ${forecast.daily_units.temperature_2m_min} + ')'">Low</th>
+                <th>Sap run?</th>
+            </tr>
+            <tr th:each="day, i : ${forecast.daily.time}">
+                <td th:text="${day}"></td>
+                <td th:text="${forecast.daily.temperature_2m_max[i.index]}"></td>
+                <td th:text="${forecast.daily.temperature_2m_min[i.index]}"></td>
+                <td th:text="${forecast.daily.temperature_2m_min[i.index] lt 0 and forecast.daily.temperature_2m_max[i.index] gt 0} ? 'Sap run' : 'No run'"></td>
+            </tr>
+        </table>
+    </div>
+    <br></br>
+</div>
+<footer th:replace="fragments/footer :: footer"></footer>
+</body>
+</html>
