@@ -76,3 +76,33 @@ boil efficiency and cost per litre.  The data for the report is obtained using j
 file (c:\\CIS2232\\boilLogFuelTypeReport_yyyyMMddhhmmss.txt).<br/>
 <br/>
 Note:  Report proposed by the developer (Nick Brown) - pending confirmation from the BA.<br/>
+<br/>
+---
+## Business Rules ##
+In addition to the Spring validation on the entity (required values and lengths), these business rules are checked (BoilLogValidationBO) when a boil is
+added or updated using the web page, the REST service or GraphQL:<br/>
+-Boil date is a real yyyy-MM-dd date and is not in the future<br/>
+-Tap count is at least 1<br/>
+-Sap volume is more than 0<br/>
+-Sap brix is more than 0 and no more than 10<br/>
+-Boil start and end times are real hh:mm times and the end time is after the start time<br/>
+-Fuel type is wood, propane, oil or electric<br/>
+-Fuel quantity is more than 0<br/>
+-Syrup produced is more than 0 and less than the sap volume<br/>
+---
+## Search ##
+The boil log list page can be searched by fuel type.  A full or partial fuel type can be entered (ie. "wo" finds wood) and upper/lower case is ignored.
+The search uses the repository find by method findByFuelTypeContainingIgnoreCase.  A blank search shows all of the boils.
+---
+## Web Services ##
+REST (json) - /api/BoilLogService/v1/boillogs<br/>
+-GET all (200), GET one by id (200 or 404), POST add (201, or 400 with a message for each invalid value), PUT update (200, 404 or 400), DELETE (204 or 404)<br/>
+Swagger - /swagger-ui.html<br/>
+GraphQL - /graphiql (queries boilLogs and boilLogById, mutation createBoilLog)<br/>
+Secured REST (OAuth / Google JWT) - /apisecure/v1/boillogs (401 without a valid token)<br/>
+Client application that calls the REST service - /boillogclient<br/>
+Postman collection "BoilLog API" is used to test the services.<br/>
+---
+## Sap Run Forecast (Assignment 4) ##
+The Sap Run Forecast menu calls the Open-Meteo web service for the current temperature and the daily high and low.  All of the attributes returned are written
+to the console and the forecast is shown on the page.  A day with a low below 0 and a high above 0 is shown as a sap run.<br/>

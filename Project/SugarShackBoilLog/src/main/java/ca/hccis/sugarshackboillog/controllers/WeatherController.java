@@ -10,10 +10,14 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * Controller to call the Open-Meteo api and show the sap run forecast
+ * Controller to call the Open-Meteo web service (api) and show the sap run
+ * forecast.  The json returned is converted to a WeatherForecast object using
+ * Gson, all of the attributes are written to the console and the forecast is
+ * shown on the weather/forecast view.  A sap run is forecast for a day when the
+ * low is below 0 and the high is above 0 (Assignment 4).
  *
  * @author Nick Brown
- * @since 20261207
+ * @since 2026-12-07
  */
 @Controller
 @RequestMapping("/weather")
@@ -28,10 +32,14 @@ public class WeatherController {
             + "&timezone=America/Halifax";
 
     /**
-     * Call the api, show the results on the console and send them to the view
+     * Call the api, show the results on the console and send them to the view.
+     * If the api can not be reached the forecast is null and the view shows
+     * a message.
      *
-     * @param model
+     * @param model used to send the forecast to the view
      * @return the forecast view
+     * @author Nick Brown
+     * @since 2026-12-07
      */
     @RequestMapping("")
     public String home(Model model) {
@@ -56,6 +64,8 @@ public class WeatherController {
      * Display all of the attributes returned by the service to the console.
      *
      * @param forecast the object created from the json
+     * @author Nick Brown
+     * @since 2026-12-07
      */
     private void printToConsole(WeatherForecast forecast) {
         System.out.println("---- Sap Run Forecast ----");

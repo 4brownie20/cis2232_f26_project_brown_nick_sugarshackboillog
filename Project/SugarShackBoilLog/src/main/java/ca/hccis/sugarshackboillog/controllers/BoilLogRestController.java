@@ -1,6 +1,7 @@
 package ca.hccis.sugarshackboillog.controllers;
 
 import ca.hccis.sugarshackboillog.bo.BoilLogBO;
+import ca.hccis.sugarshackboillog.bo.BoilLogValidationBO;
 import ca.hccis.sugarshackboillog.jpa.entity.BoilLog;
 import ca.hccis.sugarshackboillog.repositories.BoilLogRepository;
 import jakarta.validation.Valid;
@@ -47,6 +48,13 @@ public class BoilLogRestController {
     private final BoilLogRepository _blr;
     private static final Logger logger = LoggerFactory.getLogger(BoilLogRestController.class);
 
+    /**
+     * Constructor.  Spring supplies the repository (dependency injection).
+     *
+     * @param blr repository used to access the BoilLog table
+     * @author Nick Brown
+     * @since 2026-12-04
+     */
     @Autowired
     public BoilLogRestController(BoilLogRepository blr) {
         _blr = blr;
@@ -117,8 +125,10 @@ public class BoilLogRestController {
     @PostMapping("")
     public ResponseEntity<?> create(@Valid @RequestBody BoilLog boilLog, BindingResult bindingResult) {
 
-        if (bindingResult.hasErrors()) {
-            return badRequest(bindingResult);
+        //Spring validation and the Sprint 5 business rules
+        List<String> messages = validationMessages(boilLog, bindingResult);
+        if (!messages.isEmpty()) {
+            return badRequest(messages);
         }
 
         boilLog.setBoilId(null);
@@ -143,8 +153,10 @@ public class BoilLogRestController {
     public ResponseEntity<?> update(@PathVariable int id, @Valid @RequestBody BoilLog boilLog,
                                     BindingResult bindingResult) {
 
-        if (bindingResult.hasErrors()) {
-            return badRequest(bindingResult);
+        //Spring validation and the Sprint 5 business rules
+        List<String> messages = validationMessages(boilLog, bindingResult);
+        if (!messages.isEmpty()) {
+            return badRequest(messages);
         }
 
         if (!_blr.existsById(id)) {
@@ -157,18 +169,34 @@ public class BoilLogRestController {
     }
 
     /**
-     * Build the 400 response with a message for each invalid value.
+     * Collect the validation messages for a boil: the Spring validation
+     * results (annotations on the entity) followed by the business rules
+     * (BoilLogValidationBO).
      *
-     * @param bindingResult result of the validation
-     * @return 400 and the list of validation messages
+     * @param boilLog       the boil sent as json
+     * @param bindingResult result of the Spring validation
+     * @return list of messages, empty if the boil is valid
      * @author Nick Brown
-     * @since 2026-12-04
+     * @since 2026-12-10
      */
-    private ResponseEntity<List<String>> badRequest(BindingResult bindingResult) {
+    private List<String> validationMessages(BoilLog boilLog, BindingResult bindingResult) {
         List<String> messages = new ArrayList<>();
         for (FieldError error : bindingResult.getFieldErrors()) {
             messages.add(error.getField() + ": " + error.getDefaultMessage());
         }
+        messages.addAll(BoilLogValidationBO.validate(boilLog));
+        return messages;
+    }
+
+    /**
+     * Build the 400 response with a message for each invalid value.
+     *
+     * @param messages the validation messages
+     * @return 400 and the list of validation messages
+     * @author Nick Brown
+     * @since 2026-12-04
+     */
+    private ResponseEntity<List<String>> badRequest(List<String> messages) {
         logger.info("REST - boil log not saved, invalid values: " + messages);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(messages);
     }

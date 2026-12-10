@@ -9,6 +9,11 @@
             <h2 class="title is-2" th:if="${boilLog.boilId != null}" th:text="#{label.edit.boil.log}">label Edit</h2>
             <h2 class="title is-2" th:if="${boilLog.boilId == null}" th:text="#{label.add.boil.log}">label Add</h2>
 
+            <!-- Business rule validation messages (BoilLogValidationBO) -->
+            <ul th:if="${businessValidationErrors != null and !#lists.isEmpty(businessValidationErrors)}">
+                <li class="cd" th:each="businessValidationError : ${businessValidationErrors}" th:text="${businessValidationError}"></li>
+            </ul>
+
             <form th:action="@{/boillog/submit}" method="post" class="wbb" style="display:inline-block;text-align:left!important">
 
                 <!-- Hidden ID field -->

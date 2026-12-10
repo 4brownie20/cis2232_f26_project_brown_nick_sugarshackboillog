@@ -1,6 +1,7 @@
 package ca.hccis.sugarshackboillog.controllers;
 
 import ca.hccis.sugarshackboillog.bo.BoilLogBO;
+import ca.hccis.sugarshackboillog.bo.BoilLogValidationBO;
 import ca.hccis.sugarshackboillog.jpa.entity.BoilLog;
 import ca.hccis.sugarshackboillog.repositories.BoilLogRepository;
 import org.slf4j.Logger;
@@ -15,11 +16,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jakarta.validation.Valid;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * Controller to administer the crud functionality for the boil log.  Uses
- * Spring Data JPA (BoilLogRepository) and Spring validation.  Based on the
+ * Spring Data JPA (BoilLogRepository), Spring validation (annotations on the
+ * entity) and the business rule validation (BoilLogValidationBO).  The list
+ * page can also be searched by fuel type.  Based on the
  * SkillsAssessmentSquashTechnicalController class sample (BJM).
  *
  * @author Nick Brown
@@ -32,6 +37,13 @@ public class BoilLogController {
     private final BoilLogRepository _blr;
     private static final Logger logger = LoggerFactory.getLogger(BoilLogController.class);
 
+    /**
+     * Constructor.  Spring supplies the repository (dependency injection).
+     *
+     * @param blr repository used to access the BoilLog table
+     * @author Nick Brown
+     * @since 2026-11-20
+     */
     @Autowired
     public BoilLogController(BoilLogRepository blr) {
         _blr = blr;
@@ -40,7 +52,7 @@ public class BoilLogController {
     /**
      * Show the list of boils.
      *
-     * @param model
+     * @param model used to send the boils to the view
      * @return list view
      * @author Nick Brown
      * @since 2026-11-20
@@ -48,15 +60,13 @@ public class BoilLogController {
     @RequestMapping("")
     public String home(Model model) {
         logger.info("Running the boil log list");
-        Iterable<BoilLog> boilLogs = _blr.findAll();
-        model.addAttribute("boilLogs", boilLogs);
-        return "boillog/list";
+        return showList(model, _blr.findAll());
     }
 
     /**
      * Delete a boil and go back to the list.
      *
-     * @param model
+     * @param model used to send the boils and a message to the view
      * @param id    boil id
      * @return list view
      * @author Nick Brown
@@ -68,17 +78,16 @@ public class BoilLogController {
             _blr.deleteById(id);
             model.addAttribute("messageSuccess", "Boil deleted");
         } catch (Exception e) {
+            logger.error("Could not delete boil " + id + ": " + e.getMessage());
             model.addAttribute("messageError", "Exception deleting boil");
         }
-        Iterable<BoilLog> boilLogs = _blr.findAll();
-        model.addAttribute("boilLogs", boilLogs);
-        return "boillog/list";
+        return showList(model, _blr.findAll());
     }
 
     /**
      * Page to add a new boil.
      *
-     * @param model
+     * @param model used to send an empty boil to the view
      * @return add view
      * @author Nick Brown
      * @since 2026-11-20
@@ -94,8 +103,8 @@ public class BoilLogController {
      * Page to edit a boil.  Uses the same view as add.
      *
      * @param id    boil id
-     * @param model
-     * @return add view, or the list if the boil could not be found
+     * @param model used to send the boil (or a message) to the view
+     * @return add view, or the list view if the boil could not be found
      * @author Nick Brown
      * @since 2026-11-20
      */
@@ -109,19 +118,19 @@ public class BoilLogController {
         }
 
         model.addAttribute("messageError", "Could not load the boil");
-        Iterable<BoilLog> boilLogs = _blr.findAll();
-        model.addAttribute("boilLogs", boilLogs);
-        return "boillog/list";
+        return showList(model, _blr.findAll());
     }
 
     /**
      * Submit method that processes add and edit.  Spring validation is done
-     * using @Valid.  If valid, the calculations are done, the boil is saved and
-     * the calculated details are shown to the user on the list page.
+     * using @Valid and then the business rules are checked
+     * (BoilLogValidationBO).  If everything is valid, the calculations are
+     * done, the boil is saved and the calculated details are shown to the user
+     * on the list page.
      *
-     * @param model
+     * @param model         used to send the boil, errors and messages to the view
      * @param boilLog       what is being added or modified
-     * @param bindingResult result of the validation
+     * @param bindingResult result of the Spring validation
      * @return add view with errors, or the list view
      * @author Nick Brown
      * @since 2026-11-20
@@ -129,14 +138,19 @@ public class BoilLogController {
     @RequestMapping("/submit")
     public String submit(Model model, @Valid @ModelAttribute("boilLog") BoilLog boilLog, BindingResult bindingResult) {
 
-        if (bindingResult.hasErrors()) {
-            System.out.println("--------------------------------------------");
-            System.out.println("Validation error - Nick Brown");
+        //Sprint 5 - business rule validation (beyond the Spring annotations)
+        ArrayList<String> businessValidationErrors = BoilLogValidationBO.validate(boilLog);
+
+        if (bindingResult.hasErrors() || !businessValidationErrors.isEmpty()) {
+            logger.info("Boil not saved, validation errors");
             for (ObjectError error : bindingResult.getAllErrors()) {
-                System.out.println(error.getObjectName() + "-" + error.toString() + "-" + error.getDefaultMessage());
+                logger.info(error.getObjectName() + " - " + error.getDefaultMessage());
             }
-            System.out.println("--------------------------------------------");
+            for (String error : businessValidationErrors) {
+                logger.info("Business rule - " + error);
+            }
             model.addAttribute("boilLog", boilLog);
+            model.addAttribute("businessValidationErrors", businessValidationErrors);
             return "boillog/add";
         }
 
@@ -149,8 +163,52 @@ public class BoilLogController {
                 + " - Boil efficiency: " + String.format("%.2f", boilLog.getBoilEfficiency()) + "%"
                 + ", Fuel cost per litre: $" + String.format("%.2f", boilLog.getCostPerLitre()));
 
-        Iterable<BoilLog> boilLogs = _blr.findAll();
+        return showList(model, _blr.findAll());
+    }
+
+    /**
+     * Search the boils by fuel type.  Uses the repository find by method
+     * (findByFuelTypeContainingIgnoreCase) so a partial fuel type will match.
+     * A blank search shows all of the boils.
+     *
+     * @param model         used to send the boils and a message to the view
+     * @param boilLogSearch holds the fuel type entered on the list page
+     * @return list view with the boils found
+     * @author Nick Brown
+     * @since 2026-12-10
+     */
+    @RequestMapping("/search")
+    public String search(Model model, @ModelAttribute("boilLogSearch") BoilLog boilLogSearch) {
+
+        String fuelType = boilLogSearch.getFuelType();
+        if (fuelType == null) {
+            fuelType = "";
+        }
+        fuelType = fuelType.trim();
+
+        List<BoilLog> boilLogs = _blr.findByFuelTypeContainingIgnoreCase(fuelType);
+        logger.info("Searched for fuel type '" + fuelType + "', found " + boilLogs.size());
+
+        if (!fuelType.isEmpty()) {
+            model.addAttribute("messageSuccess", boilLogs.size() + " boil(s) found for fuel type '" + fuelType + "'");
+        }
+
+        return showList(model, boilLogs);
+    }
+
+    /**
+     * Put the boils on the model for the list view.  An empty boil is also
+     * added since the search form on the list page needs an object to bind to.
+     *
+     * @param model    used to send the boils to the view
+     * @param boilLogs the boils to show
+     * @return list view
+     * @author Nick Brown
+     * @since 2026-12-10
+     */
+    private String showList(Model model, Iterable<BoilLog> boilLogs) {
         model.addAttribute("boilLogs", boilLogs);
+        model.addAttribute("boilLogSearch", new BoilLog());
         return "boillog/list";
     }
 }
