@@ -29,11 +29,11 @@ input BoilLogInput {
   syrupProduced: Float!
 }
 
-extend type Query {
+type Query {
   boilLogs: [BoilLog!]!
   boilLogById(id: Int!): BoilLog
 }
 
-extend type Mutation {
+type Mutation {
   createBoilLog(input: BoilLogInput!): BoilLog!
 }
